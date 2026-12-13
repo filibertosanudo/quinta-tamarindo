@@ -203,7 +203,12 @@ function Dia({
 
   let estilo: string;
   if (pasado) estilo = "text-papel/20";
-  else if (elegido) estilo = "bg-foco text-noche font-semibold shadow-[0_0_18px_#ffd36e99]";
+  else if (elegido && (mia || estado === "libre"))
+    estilo = "bg-foco text-noche font-semibold shadow-[0_0_18px_#ffd36e99]";
+  // Elegida pero no disponible: se marca sin encenderla.
+  else if (elegido && estado === "espera")
+    estilo = "border-2 border-dashed border-foco bg-noche-3 text-foco font-semibold";
+  else if (elegido) estilo = "bg-noche-3 text-papel font-semibold ring-2 ring-papel/70";
   else if (mia) estilo = "border-2 border-rosa text-foco";
   else if (estado === "libre") estilo = "text-foco hover:bg-noche-3 [text-shadow:0_0_10px_#ffd36e88]";
   else if (estado === "espera") estilo = "border border-dashed border-foco/60 text-foco/80 hover:bg-noche-3";
