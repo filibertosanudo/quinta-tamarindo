@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
 import { cotizacionDesdeSitio } from "@/lib/panel/almacen";
 import { CALOR, nocheTipica } from "@/lib/clima";
-import { fechaLarga, nombreMes } from "@/lib/fechas";
+import { fechaCorta, fechaLarga, nombreMes } from "@/lib/fechas";
 import { enlaceWhatsApp } from "@/lib/negocio";
 import {
   APARTADO,
@@ -16,6 +16,7 @@ import {
   cotizacionEnEnlace,
   nombreTipo,
   pesos,
+  planDePagos,
   type Espacio,
   type TipoEvento,
 } from "@/lib/quinta";
@@ -275,10 +276,7 @@ function Recibo() {
         </p>
       )}
 
-      <p className="mt-5 border-t border-papel-2 pt-4 text-[15px]">
-        Apartas la fecha con <strong className="cifras">{pesos(resultado.apartado)}</strong> ({APARTADO * 100}{" "}
-        %) y liquidas antes del {fechaLarga(resultado.liquidarAntesDe)}, en los abonos que quieras.
-      </p>
+      <PlanDeAbonos />
       <div className="mt-5 flex flex-col gap-2">
         <a
           href="#recorrido"
@@ -289,6 +287,74 @@ function Recibo() {
         <RecibirPorWhatsApp />
         <Compartir />
       </div>
+    </div>
+  );
+}
+
+/**
+ * Cómo se paga: el apartado hoy y el resto en abonos mensuales hasta quince
+ * días antes. Un total de seis cifras se lee distinto en mensualidades.
+ */
+function PlanDeAbonos() {
+  const { resultado, hoy } = useEvento();
+  if (!resultado) return null;
+  const plan =
+    hoy && resultado.liquidarAntesDe > hoy
+      ? planDePagos(resultado.total, resultado.apartado, hoy, resultado.liquidarAntesDe)
+      : [];
+  const mensual = plan.length > 1 ? plan[0].monto : null;
+
+  return (
+    <div className="mt-5 border-t border-papel-2 pt-4 text-[15px]">
+      <p>
+        Apartas la fecha con <strong className="cifras">{pesos(resultado.apartado)}</strong> ({APARTADO * 100}{" "}
+        %)
+        {mensual ? (
+          <>
+            {" "}
+            y el resto en <strong>{plan.length} abonos mensuales</strong> de{" "}
+            <strong className="cifras">{pesos(mensual)}</strong>, a más tardar el{" "}
+            {fechaLarga(resultado.liquidarAntesDe)}.
+          </>
+        ) : plan.length === 1 ? (
+          <>
+            {" "}
+            y el resto, <strong className="cifras">{pesos(plan[0].monto)}</strong>, a más tardar el{" "}
+            {fechaLarga(resultado.liquidarAntesDe)}, en uno o varios abonos.
+          </>
+        ) : (
+          <> y liquidas antes del {fechaLarga(resultado.liquidarAntesDe)}, en los abonos que quieras.</>
+        )}
+      </p>
+      {mensual && (
+        <details className="mt-2">
+          <summary className="cursor-pointer text-tinta-suave underline underline-offset-4">
+            Ver las fechas de cada abono
+          </summary>
+          <table className="mt-2 w-full text-[14px]">
+            <caption className="sr-only">Plan de abonos</caption>
+            <tbody className="cifras">
+              <tr className="border-b border-papel-2">
+                <th scope="row" className="py-1.5 text-left font-normal">
+                  Hoy, apartado
+                </th>
+                <td className="py-1.5 text-right">{pesos(resultado.apartado)}</td>
+              </tr>
+              {plan.map((a) => (
+                <tr key={a.dia} className="border-b border-papel-2">
+                  <th scope="row" className="py-1.5 text-left font-normal">
+                    {fechaCorta(a.dia)}
+                  </th>
+                  <td className="py-1.5 text-right">{pesos(a.monto)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-2 text-[13px] text-tinta-suave">
+            Puedes adelantar cuando quieras. Transferencia, tarjeta o efectivo en la quinta.
+          </p>
+        </details>
+      )}
     </div>
   );
 }

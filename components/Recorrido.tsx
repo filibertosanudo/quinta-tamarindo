@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
 import { diaDeLaSemana, fechaCorta, fechaLarga, semanaCorta, sumarDias } from "@/lib/fechas";
-import { enlaceWhatsApp } from "@/lib/negocio";
+import { archivoDeCalendario, descargarCalendario, enlaceComoLlegar } from "@/lib/calendario";
+import { enlaceWhatsApp, negocio } from "@/lib/negocio";
 import { solicitarDesdeSitio } from "@/lib/panel/almacen";
 import { horaBonita } from "@/lib/panel/datos";
 import { DIAS_DE_ESPERA, ESPACIOS, nombreTipo, pesos } from "@/lib/quinta";
@@ -61,6 +62,34 @@ export function Recorrido() {
             {fechaLarga(miEspera.recorrido!.dia)} a las {horaBonita(miEspera.recorrido!.hora)}; ahí la apartas
             con el 30 % si te gusta.
           </p>
+          <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-[15px] font-semibold">
+            <button
+              type="button"
+              onClick={() =>
+                descargarCalendario(
+                  "recorrido-quinta-tamarindo.ics",
+                  archivoDeCalendario({
+                    dia: miEspera.recorrido!.dia,
+                    hora: miEspera.recorrido!.hora,
+                    minutos: 45,
+                    titulo: `Recorrido en ${negocio.nombre}`,
+                    descripcion: `Para ${miEspera.festejado}, el ${fechaLarga(miEspera.cotizacion.fecha)}. La fecha está en espera hasta el ${fechaLarga(miEspera.esperaHasta!)}. Lleva tu cotización: se aparta con el 30 %.`,
+                  }),
+                )
+              }
+              className="min-h-11 underline decoration-2 underline-offset-4 hover:text-hoja"
+            >
+              Agregar a mi calendario
+            </button>
+            <a
+              href={enlaceComoLlegar()}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center underline decoration-2 underline-offset-4 hover:text-hoja"
+            >
+              Cómo llegar: {negocio.direccion.split(",")[0]}
+            </a>
+          </div>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link
               href={`/panel/clientes#${miEspera.id}`}

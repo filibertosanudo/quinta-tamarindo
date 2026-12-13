@@ -13,7 +13,15 @@ import {
   sumarMeses,
 } from "@/lib/fechas";
 import { usePanel } from "@/lib/panel/almacen";
-import { liquidarAntes, mapaDeFechas, pagado, pendiente, saldo, type Cliente } from "@/lib/panel/datos";
+import {
+  estadoDelPlan,
+  liquidarAntes,
+  mapaDeFechas,
+  pagado,
+  pendiente,
+  saldo,
+  type Cliente,
+} from "@/lib/panel/datos";
 import { ESPACIOS, pesos, pesosCortos } from "@/lib/quinta";
 import { Avance, Cargando, EtiquetaEtapa, Titulo, useHoy } from "./comun";
 
@@ -28,6 +36,9 @@ function Cifra({ nombre, valor, detalle }: { nombre: string; valor: string; deta
 }
 
 const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+/** Cuántos cobros se ven en el resumen; lo atrasado va primero. */
+const VISIBLES = 8;
 
 const enlace = (c: Cliente) => `/panel/clientes#${c.id}`;
 
@@ -74,9 +85,24 @@ export function Resumen() {
     )
     .sort((a, b) => a.cotizacion.fecha.localeCompare(b.cotizacion.fecha));
 
+  // Cobranza: lo atrasado del plan de abonos y lo que toca en los próximos 30 días.
   const cobros = apartados
-    .filter((c) => diasEntre(hoy, liquidarAntes(c)) <= 30)
-    .sort((a, b) => liquidarAntes(a).localeCompare(liquidarAntes(b)));
+    .map((c) => {
+      const limite = liquidarAntes(c);
+      const plan = estadoDelPlan(c, hoy);
+      if (limite < hoy) return { c, monto: saldo(c), dia: limite, motivo: "vencido" as const };
+      if (plan?.atraso && plan.vencidoDesde)
+        return { c, monto: plan.atraso, dia: plan.vencidoDesde, motivo: "atrasado" as const };
+      if (diasEntre(hoy, limite) <= 30)
+        return { c, monto: saldo(c), dia: limite, motivo: "liquida" as const };
+      if (plan?.siguiente && diasEntre(hoy, plan.siguiente.dia) <= 30)
+        return { c, monto: plan.siguiente.monto, dia: plan.siguiente.dia, motivo: "abono" as const };
+      return null;
+    })
+    .filter((x) => x !== null)
+    .filter((x) => x.monto > 0)
+    .sort((a, b) => a.dia.localeCompare(b.dia));
+  const esperado = cobros.reduce((s, x) => s + x.monto, 0);
 
   // Sábados libres por mes, para saber qué empujar en redes.
   const libresPorMes = [0, 1, 2, 3, 4, 5].map((n) => {
@@ -179,28 +205,37 @@ export function Resumen() {
         <div className="space-y-12">
           <section aria-labelledby={`${id}-cobros`}>
             <h2 id={`${id}-cobros`} className="font-titulo text-3xl">
-              Por liquidar
+              Cobranza
             </h2>
-            <p className="mt-1 text-[15px] text-tinta-suave">Los que vencen en los próximos 30 días.</p>
+            <p className="mt-1 text-[15px] text-tinta-suave">
+              {cobros.length
+                ? `${pesos(esperado)} en los próximos 30 días, con lo atrasado.`
+                : "Abonos y saldos de los próximos 30 días."}
+            </p>
             <ul className="mt-4 space-y-3">
-              {cobros.map((c) => {
-                const limite = liquidarAntes(c);
-                const vencido = limite < hoy;
+              {cobros.slice(0, VISIBLES).map(({ c, monto, dia, motivo }) => {
+                const mal = motivo === "vencido" || motivo === "atrasado";
                 return (
                   <li key={c.id}>
                     <Link
                       href={enlace(c)}
-                      className={`block rounded-2xl border-2 bg-white p-4 hover:border-tinta ${vencido ? "border-rosa" : "border-transparent"}`}
+                      className={`block rounded-2xl border-2 bg-white p-4 hover:border-tinta ${mal ? "border-rosa" : "border-transparent"}`}
                     >
                       <span className="flex items-baseline justify-between gap-3">
                         <span className="font-semibold">{c.festejado}</span>
-                        <span className="shrink-0 font-semibold">{pesos(saldo(c))}</span>
+                        <span className="cifras shrink-0 font-semibold">{pesos(monto)}</span>
                       </span>
                       <span
-                        className={`block text-[14px] ${vencido ? "font-semibold text-rosa-oscuro" : "text-tinta-suave"}`}
+                        className={`block text-[14px] ${mal ? "font-semibold text-rosa-oscuro" : "text-tinta-suave"}`}
                       >
-                        {vencido ? `Venció el ${fechaCorta(limite)}` : `Vence ${fechaRelativa(limite, hoy)}`};
-                        el evento es el {fechaCorta(c.cotizacion.fecha)}
+                        {motivo === "vencido"
+                          ? `Saldo vencido el ${fechaCorta(dia)}`
+                          : motivo === "atrasado"
+                            ? `Abono atrasado desde el ${fechaCorta(dia)}`
+                            : motivo === "liquida"
+                              ? `Liquida ${fechaRelativa(dia, hoy)}`
+                              : `Abono ${fechaRelativa(dia, hoy)}`}
+                        ; el evento es el {fechaCorta(c.cotizacion.fecha)}
                       </span>
                       <span className="mt-2 block">
                         <Avance pagado={pagado(c)} total={c.total} />
@@ -209,7 +244,17 @@ export function Resumen() {
                   </li>
                 );
               })}
-              {cobros.length === 0 && <li className="text-tinta-suave">Nadie por liquidar este mes.</li>}
+              {cobros.length > VISIBLES && (
+                <li>
+                  <Link
+                    href="/panel/clientes"
+                    className="font-semibold underline decoration-2 underline-offset-4 hover:text-hoja"
+                  >
+                    Y {cobros.length - VISIBLES} cobros más en el mes
+                  </Link>
+                </li>
+              )}
+              {cobros.length === 0 && <li className="text-tinta-suave">Nada por cobrar en 30 días.</li>}
             </ul>
           </section>
 

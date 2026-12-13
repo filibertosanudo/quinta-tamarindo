@@ -6,6 +6,8 @@ import {
   TIPOS,
   cotizar,
   pesos,
+  planDePagos,
+  type Abono,
   type Cotizacion,
   type Espacio,
   type ExtraId,
@@ -75,7 +77,7 @@ export type Cliente = {
   avisarSiSeLibera?: boolean;
 };
 
-export type DatosPanel = { version: 1; dia: string; clientes: Cliente[] };
+export type DatosPanel = { version: 2; dia: string; clientes: Cliente[] };
 
 /* ------------------------------------------------------------------------ */
 /* Cuentas                                                                   */
@@ -84,6 +86,38 @@ export type DatosPanel = { version: 1; dia: string; clientes: Cliente[] };
 export const pagado = (c: Cliente) => c.pagos.reduce((s, p) => s + p.monto, 0);
 export const saldo = (c: Cliente) => Math.max(0, c.total - pagado(c));
 export const liquidarAntes = (c: Cliente) => sumarDias(c.cotizacion.fecha, -DIAS_PARA_LIQUIDAR);
+
+/**
+ * Cómo va con su plan de abonos: el apartado fue el primer pago y de ahí, un
+ * abono cada mes hasta la fecha límite. Lo pagado se va acomodando en orden.
+ */
+export function estadoDelPlan(
+  c: Cliente,
+  hoy: string,
+): {
+  abonos: (Abono & { cubierto: boolean; vencido: boolean })[];
+  atraso: number;
+  vencidoDesde?: string;
+  siguiente?: Abono;
+} | null {
+  if (!c.pagos.length) return null;
+  const inicio = [...c.pagos].sort((a, b) => a.dia.localeCompare(b.dia))[0];
+  const total = pagado(c);
+  let acumulado = inicio.monto;
+  const abonos = planDePagos(c.total, inicio.monto, inicio.dia, liquidarAntes(c)).map((a) => {
+    acumulado += a.monto;
+    const cubierto = total >= acumulado;
+    return { ...a, cubierto, vencido: !cubierto && a.dia < hoy, acumulado };
+  });
+  const vencidos = abonos.filter((a) => a.vencido);
+  const ultimoVencido = vencidos[vencidos.length - 1];
+  return {
+    abonos: abonos.map((a) => ({ dia: a.dia, monto: a.monto, cubierto: a.cubierto, vencido: a.vencido })),
+    atraso: ultimoVencido ? ultimoVencido.acumulado - total : 0,
+    vencidoDesde: vencidos[0]?.dia,
+    siguiente: abonos.find((a) => !a.cubierto && !a.vencido),
+  };
+}
 
 export type EstadoFecha = "libre" | "espera" | "ocupada";
 
@@ -165,6 +199,19 @@ export function pendiente(
       const limite = liquidarAntes(c);
       const falta = saldo(c);
       if (limite < hoy) return { texto: `Saldo vencido: faltan ${pesos(falta)}`, urgente: true, dia: hoy };
+      const plan = estadoDelPlan(c, hoy);
+      if (plan?.atraso && plan.vencidoDesde)
+        return {
+          texto: `Abono atrasado desde ${fechaRelativa(plan.vencidoDesde, hoy)}: ${pesos(plan.atraso)}`,
+          urgente: diasEntre(plan.vencidoDesde, hoy) > 7,
+          dia: plan.vencidoDesde,
+        };
+      if (plan?.siguiente && diasEntre(hoy, plan.siguiente.dia) <= 3)
+        return {
+          texto: `Abono de ${pesos(plan.siguiente.monto)} ${fechaRelativa(plan.siguiente.dia, hoy)}`,
+          urgente: false,
+          dia: plan.siguiente.dia,
+        };
       if (diasEntre(hoy, limite) <= 10)
         return {
           texto: `Liquidar ${fechaRelativa(limite, hoy)}: faltan ${pesos(falta)}`,
@@ -425,16 +472,25 @@ function pagosPara(
   creado: string,
   etapa: Etapa,
   fecha: string,
+  hoy: string,
 ): Pago[] {
   const apartado = Math.round((total * APARTADO) / 100) * 100;
   const pagos: Pago[] = [{ id: `${id}p0`, dia: creado, monto: apartado, forma: forma(r) }];
   const limite = sumarDias(fecha, -DIAS_PARA_LIQUIDAR);
   if (etapa === "aparto") {
-    // A veces un abono a la mitad del camino.
-    if (r() < 0.45) {
-      const dia = sumarDias(creado, Math.max(7, Math.floor(diasEntre(creado, limite) * 0.4)));
-      pagos.push({ id: `${id}p1`, dia, monto: Math.round((total * 0.25) / 100) * 100, forma: forma(r) });
-    }
+    // La mayoría va al corriente con su plan; uno de cada diez se atrasa con el último abono.
+    const vencidos = planDePagos(total, apartado, creado, limite).filter((a) => a.dia < hoy);
+    const atrasado = r() < 0.1;
+    vencidos.forEach((a, i) => {
+      if (atrasado && i === vencidos.length - 1) return;
+      const dia = sumarDias(a.dia, Math.floor(r() * 4) - 1);
+      pagos.push({
+        id: `${id}p${i + 1}`,
+        dia: dia < hoy ? dia : sumarDias(hoy, -1),
+        monto: a.monto,
+        forma: forma(r),
+      });
+    });
   } else {
     const resto = total - apartado;
     const mitad = Math.round(resto / 2 / 100) * 100;
@@ -487,6 +543,8 @@ function eventosGenerados(hoy: string): Cliente[] {
             : "aparto";
     const id = `e${fecha.replaceAll("-", "")}`;
     const { nombre, festejado } = quien(r, tipo);
+    const pagos = pagosPara(r, id, total, creado, etapa, fecha, hoy);
+    const completo = pagos.reduce((s, p) => s + p.monto, 0) >= total;
     clientes.push({
       id,
       nombre,
@@ -499,11 +557,11 @@ function eventosGenerados(hoy: string): Cliente[] {
         ["whatsapp", 15],
         ["expo", 5],
       ]),
-      etapa,
+      etapa: etapa === "aparto" && completo ? "liquidado" : etapa,
       creado,
       cotizacion,
       total,
-      pagos: pagosPara(r, id, total, creado, etapa, fecha),
+      pagos,
       notas: [
         sistema(
           `${id}n0`,
@@ -723,7 +781,7 @@ function casosDeLaDemo(hoy: string, ocupadas: Set<string>): Cliente[] {
 export function sembrar(hoy: string): DatosPanel {
   const generados = eventosGenerados(hoy);
   const ocupadas = new Set(generados.map((c) => c.cotizacion.fecha));
-  return { version: 1, dia: hoy, clientes: [...casosDeLaDemo(hoy, ocupadas), ...generados] };
+  return { version: 2, dia: hoy, clientes: [...casosDeLaDemo(hoy, ocupadas), ...generados] };
 }
 
 /**
@@ -737,7 +795,7 @@ export function recorrer(datos: DatosPanel, hoy: string): DatosPanel {
   const n = semanas * 7;
   const m = (d: string) => sumarDias(d, n);
   return {
-    version: 1,
+    version: 2,
     dia: m(datos.dia),
     clientes: datos.clientes.map((c) =>
       c.propio

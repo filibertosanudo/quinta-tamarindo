@@ -84,6 +84,13 @@ export function sumarMeses(dia: string, n: number): string {
   return f.toISOString().slice(0, 10);
 }
 
+/** El mismo día `n` meses después; si ese mes es más corto, su último día (31 ene + 1 → 28 feb). */
+export function mismoDiaEnMeses(dia: string, n: number): string {
+  const [a, m, d] = dia.split("-").map(Number);
+  const ultimo = new Date(Date.UTC(a, m - 1 + n + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(a, m - 1 + n, Math.min(d, ultimo))).toISOString().slice(0, 10);
+}
+
 /** Días que tiene el mes de `dia`. */
 export function diasDelMes(dia: string): number {
   const [a, m] = dia.split("-").map(Number);

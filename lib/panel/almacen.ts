@@ -31,7 +31,7 @@ let cache: DatosPanel | null = null;
 
 function valido(x: unknown): x is DatosPanel {
   const d = x as DatosPanel;
-  return Boolean(d && d.version === 1 && typeof d.dia === "string" && Array.isArray(d.clientes));
+  return Boolean(d && d.version === 2 && typeof d.dia === "string" && Array.isArray(d.clientes));
 }
 
 function leer(): DatosPanel {

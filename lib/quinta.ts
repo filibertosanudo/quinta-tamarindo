@@ -1,4 +1,4 @@
-import { diaDeLaSemana, sumarDias } from "./fechas";
+import { diaDeLaSemana, mismoDiaEnMeses, sumarDias } from "./fechas";
 
 /**
  * Lo que vende la quinta y cuánto cuesta. Todos los precios llevan IVA y son
@@ -189,6 +189,30 @@ export function cotizar(c: Cotizacion): Resultado {
     liquidarAntesDe: sumarDias(c.fecha, -DIAS_PARA_LIQUIDAR),
     excede: Math.max(0, c.invitados - ESPACIOS[c.espacio].capacidad),
   };
+}
+
+export type Abono = { dia: string; monto: number };
+
+/**
+ * El resto después del apartado, en abonos mensuales el mismo día de cada mes
+ * hasta la fecha límite. Los montos se redondean a cientos; el último ajusta.
+ * Sin un mes completo de por medio, es un solo pago en la fecha límite.
+ */
+export function planDePagos(total: number, apartado: number, desde: string, hasta: string): Abono[] {
+  const resto = Math.max(0, total - apartado);
+  if (!resto) return [];
+  const dias: string[] = [];
+  for (let k = 1; k <= 24; k++) {
+    const d = mismoDiaEnMeses(desde, k);
+    if (d > hasta) break;
+    dias.push(d);
+  }
+  if (!dias.length) return [{ dia: hasta, monto: resto }];
+  const monto = Math.ceil(resto / dias.length / 100) * 100;
+  return dias.map((dia, i) => ({
+    dia,
+    monto: i < dias.length - 1 ? monto : resto - monto * (dias.length - 1),
+  }));
 }
 
 /** "$1,234" */

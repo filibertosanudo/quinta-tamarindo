@@ -40,7 +40,7 @@ El panel del dueño está en
 ## La idea
 
 Quien busca dónde hacer su boda o los XV de su hija trae primero una pregunta:
-*¿está libre mi fecha?* Casi todas las quintas la contestan por WhatsApp,
+_¿está libre mi fecha?_ Casi todas las quintas la contestan por WhatsApp,
 horas después, y el precio llega en un PDF. Aquí el sitio abre con una noche
 en la quinta, cuántos sábados quedan libres en los próximos tres meses y dos
 caminos: ver fechas y precios o agendar el recorrido. Justo abajo está el
@@ -78,6 +78,10 @@ lugar, con la fecha detenida mientras tanto.
   extras sugeridos: la ceremonia para una boda, la mesa de dulces para unos XV.
   El recibo enseña cada renglón, el costo por invitado, el apartado del 30 % y
   hasta cuándo se liquida.
+- **El total en mensualidades.** Bajo el total viene el plan: el apartado hoy
+  y el resto en abonos mensuales del mismo día de cada mes, hasta quince días
+  antes del evento, con la tabla de fechas. $240 mil asustan; "4 abonos de
+  $35 mil" se platican.
 - **La cotización se comparte.** Una boda no la decide una sola persona: la
   cotización se manda por WhatsApp o se copia como enlace, y quien lo abre ve
   la misma fecha, invitados, espacio, paquete y extras, y puede cambiarlos.
@@ -93,6 +97,10 @@ lugar, con la fecha detenida mientras tanto.
   sábado en la mañana). Abre WhatsApp con la cotización ya escrita, y la fecha
   queda en espera tres días sin pagar nada: en el calendario se ve punteada
   para los demás. La confirmación lleva un enlace para verla llegar al panel.
+- **El recorrido en su calendario.** Desde la confirmación se descarga el
+  recorrido como evento (.ics, con aviso un día antes) para Google, Apple u
+  Outlook, y "Cómo llegar" abre la quinta en Google Maps. Menos recorridos
+  olvidados, menos fechas en espera que se pierden.
 - **Recibir la cotización por WhatsApp.** Para quien todavía no quiere
   agendar: con su nombre y su WhatsApp le llega la cotización, el sitio le dice
   en cuánto tiempo le contestan, y la quinta ya lo tiene en el panel como
@@ -135,8 +143,10 @@ llegan solos, con la cotización de cada cliente.
   apartados, los prospectos con el dinero que hay en juego y cuántos sábados
   de los próximos tres meses ya están vendidos. Abajo, lo que toca hoy y mañana
   (las esperas por vencer, los recorridos, los saldos vencidos, primero), los
-  eventos de las próximas dos semanas, lo que hay que cobrar en los próximos 30
-  días y los sábados libres de cada mes, para saber cuáles mover en redes.
+  eventos de las próximas dos semanas, la **cobranza** de los próximos 30 días
+  (abonos atrasados y saldos vencidos primero, luego los abonos que tocan y los
+  que liquidan) y los sábados libres de cada mes, para saber cuáles mover en
+  redes.
 - **Calendario del mes** con los eventos (liquidados y con saldo), las fechas
   en espera y los recorridos. En el celular se vuelve una agenda.
 - **Clientes por etapa:** cotizó, recorrido, apartó y liquidado; aparte, los
@@ -149,6 +159,10 @@ llegan solos, con la cotización de cada cliente.
   que falta. Con el primer pago la fecha queda apartada; con el último, el
   evento pasa solo a liquidado. Cada pago tiene un botón para mandar el recibo
   por WhatsApp.
+- **Plan de abonos por cliente.** Con el apartado se arma su plan mensual; la
+  ficha lo enseña con cada abono pagado, pendiente o atrasado. Si un abono no
+  llega, el siguiente paso cambia a "Abono atrasado" con el recordatorio ya
+  escrito, y un día antes de cada abono aparece en "Para hoy y mañana".
 - Notas por cliente y un enlace con `#id` para abrir a cualquiera desde el
   resumen, el calendario o el sitio.
 
@@ -161,13 +175,14 @@ demo" vuelve al principio.
 
 Todo está en `lib/`, sin dependencias:
 
-| Archivo | Qué hace |
-| --- | --- |
-| `lib/quinta.ts` | Tipos de evento, espacios, paquetes, renta por día, extras y la cotización con apartado |
-| `lib/clima.ts` | Puesta de sol en Culiacán para cualquier fecha, hora de la ceremonia y temperatura de la noche por mes |
-| `lib/plano.ts` | Plano del jardín y del salón, lugares para mesas y el acomodo desde la pista |
-| `lib/fechas.ts` | Fechas en la zona horaria de Culiacán |
-| `lib/panel/` | Eventos y clientes de muestra, etapas, pagos y el almacén del panel |
+| Archivo             | Qué hace                                                                                                   |
+| ------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `lib/quinta.ts`     | Tipos de evento, espacios, paquetes, renta por día, extras, la cotización con apartado y el plan de abonos |
+| `lib/clima.ts`      | Puesta de sol en Culiacán para cualquier fecha, hora de la ceremonia y temperatura de la noche por mes     |
+| `lib/plano.ts`      | Plano del jardín y del salón, lugares para mesas y el acomodo desde la pista                               |
+| `lib/fechas.ts`     | Fechas en la zona horaria de Culiacán                                                                      |
+| `lib/calendario.ts` | El recorrido como archivo .ics y el enlace para llegar                                                     |
+| `lib/panel/`        | Eventos y clientes de muestra, etapas, pagos y el almacén del panel                                        |
 
 Los precios son de ejemplo. Una quinta real cambia sus rentas, paquetes y
 extras en `lib/quinta.ts` y sus datos en `lib/negocio.ts`.

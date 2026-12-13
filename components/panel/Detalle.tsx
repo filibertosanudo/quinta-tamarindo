@@ -12,6 +12,7 @@ import {
 } from "@/lib/panel/almacen";
 import {
   ETAPAS,
+  estadoDelPlan,
   FORMAS_PAGO,
   NOMBRE_ORIGEN,
   horaBonita,
@@ -51,6 +52,7 @@ export function Detalle({ c, hoy }: { c: Cliente; hoy: string }) {
       <Evento c={c} />
       <SiguientePaso c={c} hoy={hoy} alApartar={() => montoRef.current?.focus()} />
       <Pagos c={c} hoy={hoy} montoRef={montoRef} />
+      {c.etapa === "aparto" && <PlanAbonos c={c} hoy={hoy} />}
       <CambiarEtapa c={c} />
       <Notas c={c} />
     </article>
@@ -152,15 +154,25 @@ function SiguientePaso({ c, hoy, alApartar }: { c: Cliente; hoy: string; alApart
       );
       break;
     }
-    case "aparto":
+    case "aparto": {
+      const plan = estadoDelPlan(c, hoy);
+      if (limite >= hoy && plan?.atraso && plan.vencidoDesde) {
+        titulo = `Abono atrasado: ${pesos(plan.atraso)}`;
+        texto = `Su abono del ${fechaLarga(plan.vencidoDesde)} no ha llegado. En total faltan ${pesos(falta)}, a liquidar a más tardar el ${fechaLarga(limite)}.`;
+        mensaje = `Hola ${nombre}, ¿cómo vas con los preparativos del ${fecha}? Te recuerdo el abono del ${fechaLarga(plan.vencidoDesde)} por ${pesos(plan.atraso)}. Puedes abonar por transferencia, tarjeta o en efectivo en la quinta. Si necesitas mover las fechas de los abonos, dime y lo acomodamos.`;
+        break;
+      }
       titulo = limite < hoy ? "El saldo está vencido" : "Falta liquidar";
       texto = `Faltan ${pesos(falta)}. Se liquida a más tardar el ${fechaLarga(limite)}${
         limite < hoy
           ? `: se pasó ${diasEntre(limite, hoy) === 1 ? "ayer" : `hace ${diasEntre(limite, hoy)} días`}.`
           : `, ${fechaRelativa(limite, hoy)}.`
-      }`;
-      mensaje = `Hola ${nombre}, te recuerdo que para el ${fecha} el saldo de ${pesos(falta)} se liquida a más tardar el ${fechaLarga(limite)}. Puedes abonar por transferencia, tarjeta o en efectivo en la quinta.`;
+      }${plan?.siguiente ? ` Su siguiente abono es de ${pesos(plan.siguiente.monto)}, ${fechaRelativa(plan.siguiente.dia, hoy)}.` : ""}`;
+      mensaje = plan?.siguiente
+        ? `Hola ${nombre}, te recuerdo tu abono de ${pesos(plan.siguiente.monto)} para el ${fecha}, ${fechaRelativa(plan.siguiente.dia, hoy)}. Puedes abonar por transferencia, tarjeta o en efectivo en la quinta.`
+        : `Hola ${nombre}, te recuerdo que para el ${fecha} el saldo de ${pesos(falta)} se liquida a más tardar el ${fechaLarga(limite)}. Puedes abonar por transferencia, tarjeta o en efectivo en la quinta.`;
       break;
+    }
     case "liquidado":
       titulo = "Todo pagado";
       texto = `El evento es ${fechaRelativa(c.cotizacion.fecha, hoy)}. Una semana antes se confirman invitados, horario y menú.`;
@@ -249,6 +261,56 @@ function FormaRecorrido({ c, hoy }: { c: Cliente; hoy: string }) {
         Agendar recorrido
       </button>
     </form>
+  );
+}
+
+/** El plan de abonos de quien ya apartó: lo cubierto, lo vencido y lo que sigue. */
+function PlanAbonos({ c, hoy }: { c: Cliente; hoy: string }) {
+  const id = useId();
+  const plan = estadoDelPlan(c, hoy);
+  if (!plan || !plan.abonos.length) return null;
+  return (
+    <section aria-labelledby={`${id}-t`} className="mt-8">
+      <h3 id={`${id}-t`} className="font-titulo text-2xl">
+        Plan de abonos
+      </h3>
+      <p className="mt-1 text-[15px] text-tinta-suave">
+        Un abono cada mes desde que apartó, hasta el {fechaLarga(liquidarAntes(c))}.
+      </p>
+      <table className="mt-3 w-full text-[15px]">
+        <caption className="sr-only">Abonos del plan y su estado</caption>
+        <thead className="sr-only">
+          <tr>
+            <th scope="col">Fecha</th>
+            <th scope="col">Monto</th>
+            <th scope="col">Estado</th>
+          </tr>
+        </thead>
+        <tbody className="cifras">
+          {plan.abonos.map((a) => (
+            <tr key={a.dia} className="border-b border-papel-2">
+              <th scope="row" className="py-2 text-left font-normal">
+                {fechaCorta(a.dia)}
+              </th>
+              <td className="py-2 text-right">{pesos(a.monto)}</td>
+              <td className="py-2 pl-4 text-right">
+                <span
+                  className={`inline-block rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${
+                    a.cubierto
+                      ? "bg-hoja/15 text-hoja"
+                      : a.vencido
+                        ? "bg-rosa/15 text-rosa-oscuro"
+                        : "bg-papel-2"
+                  }`}
+                >
+                  {a.cubierto ? "Pagado" : a.vencido ? "Atrasado" : "Pendiente"}
+                </span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
   );
 }
 
