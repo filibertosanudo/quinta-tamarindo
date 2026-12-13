@@ -1,0 +1,306 @@
+"use client";
+
+import { CALOR, nocheTipica } from "@/lib/clima";
+import { fechaLarga, nombreMes } from "@/lib/fechas";
+import { enlaceWhatsApp } from "@/lib/negocio";
+import {
+  APARTADO,
+  ESPACIOS,
+  EXTRAS,
+  MAX_INVITADOS,
+  MIN_INVITADOS,
+  PAQUETES,
+  nombreTipo,
+  pesos,
+  type Espacio,
+  type TipoEvento,
+} from "@/lib/quinta";
+import { useEvento } from "./Evento";
+
+function Invitados() {
+  const { invitados, elegirInvitados } = useEvento();
+  const mesas = Math.ceil(invitados / 10);
+  return (
+    <div>
+      <div className="flex flex-wrap items-end justify-between gap-x-4">
+        <label htmlFor="invitados" className="text-lg font-semibold">
+          Invitados
+        </label>
+        <p className="text-[15px] text-tinta-suave">{mesas === 1 ? "Una mesa" : `${mesas} mesas de 10`}</p>
+      </div>
+      <div className="mt-2 flex items-center gap-4">
+        <output htmlFor="invitados" className="cifras w-24 font-titulo text-5xl">
+          {invitados}
+        </output>
+        <input
+          id="invitados"
+          type="range"
+          className="deslizador"
+          min={MIN_INVITADOS}
+          max={MAX_INVITADOS}
+          step={10}
+          value={invitados}
+          onChange={(e) => elegirInvitados(Number(e.target.value))}
+        />
+      </div>
+    </div>
+  );
+}
+
+function Espacios() {
+  const { espacio, elegirEspacio, invitados, fecha } = useEvento();
+  const noche = fecha ? nocheTipica(fecha) : null;
+  return (
+    <fieldset>
+      <legend className="text-lg font-semibold">Dónde</legend>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        {(Object.keys(ESPACIOS) as Espacio[]).map((id) => {
+          const e = ESPACIOS[id];
+          const noCaben = invitados > e.capacidad;
+          return (
+            <label
+              key={id}
+              className={`relative flex cursor-pointer flex-col rounded-2xl border-2 p-4 ${
+                espacio === id ? "border-tinta bg-white" : "border-papel-2 hover:border-tinta-suave"
+              }`}
+            >
+              <input
+                type="radio"
+                name="espacio"
+                value={id}
+                checked={espacio === id}
+                onChange={() => elegirEspacio(id)}
+                className="peer sr-only"
+              />
+              <span className="font-titulo text-xl">{e.nombre}</span>
+              <span className="text-[15px] text-tinta-suave">
+                {e.detalle}. Hasta {e.capacidad} personas.
+              </span>
+              {noCaben && (
+                <span className="mt-2 text-[15px] font-semibold text-rosa">
+                  No caben {invitados} invitados.
+                </span>
+              )}
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-0 rounded-2xl peer-focus-visible:outline-3 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-rosa"
+              />
+            </label>
+          );
+        })}
+      </div>
+      {fecha && noche !== null && noche >= CALOR && espacio === "jardin" && (
+        <p className="mt-3 text-[15px] text-tinta-suave">
+          En {nombreMes(fecha)}, a las nueve de la noche, Culiacán sigue en unos {noche}&nbsp;°C. En el jardín
+          ponemos ventiladores de niebla, pero el salón con clima es lo más fresco.
+        </p>
+      )}
+    </fieldset>
+  );
+}
+
+function Paquetes() {
+  const { paquete, elegirPaquete } = useEvento();
+  return (
+    <fieldset>
+      <legend className="text-lg font-semibold">Qué incluye</legend>
+      <div className="mt-3 grid gap-3 md:grid-cols-3">
+        {PAQUETES.map((p) => (
+          <label
+            key={p.id}
+            className={`relative flex cursor-pointer flex-col rounded-2xl border-2 p-4 ${
+              paquete === p.id ? "border-tinta bg-white" : "border-papel-2 hover:border-tinta-suave"
+            }`}
+          >
+            <input
+              type="radio"
+              name="paquete"
+              value={p.id}
+              checked={paquete === p.id}
+              onChange={() => elegirPaquete(p.id)}
+              className="peer sr-only"
+            />
+            <span className="font-titulo text-xl">{p.nombre}</span>
+            <span className="text-[15px] text-tinta-suave">
+              {p.porPersona ? `${pesos(p.porPersona)} por persona, más la renta` : "La renta del lugar"}
+            </span>
+            <ul className="mt-3 space-y-1 text-[15px]">
+              {p.incluye.map((i) => (
+                <li key={i} className="flex gap-2">
+                  <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-hoja" />
+                  {i}
+                </li>
+              ))}
+            </ul>
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-0 rounded-2xl peer-focus-visible:outline-3 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-rosa"
+            />
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+function Extras() {
+  const { paquete, espacio, extras, alternarExtra } = useEvento();
+  const disponibles = EXTRAS.filter((e) => !e.incluidoEn?.includes(paquete));
+  return (
+    <fieldset>
+      <legend className="text-lg font-semibold">Extras</legend>
+      <ul className="mt-3 divide-y divide-papel-2 border-y border-papel-2">
+        {disponibles.map((e) => {
+          const bloqueado = e.id === "ceremonia" && espacio === "salon";
+          return (
+            <li key={e.id}>
+              <label
+                className={`flex min-h-14 items-center gap-3 py-2 ${bloqueado ? "opacity-60" : "cursor-pointer"}`}
+              >
+                <input
+                  type="checkbox"
+                  checked={extras.includes(e.id)}
+                  disabled={bloqueado}
+                  onChange={() => alternarExtra(e.id)}
+                  className="size-5 shrink-0 accent-tinta"
+                />
+                <span className="flex-1">
+                  <span className="block font-medium">{e.nombre}</span>
+                  <span className="block text-[14px] text-tinta-suave">
+                    {bloqueado ? "Es en el jardín; elige el jardín para agregarla" : e.detalle}
+                  </span>
+                </span>
+                <span className="cifras text-right text-[15px]">
+                  {pesos(e.precio)}
+                  {e.porPersona && <span className="block text-[13px] text-tinta-suave">por persona</span>}
+                </span>
+              </label>
+            </li>
+          );
+        })}
+      </ul>
+    </fieldset>
+  );
+}
+
+const PARA: Record<TipoEvento, string> = {
+  boda: "mi boda",
+  xv: "unos XV años",
+  bautizo: "un bautizo",
+  cumple: "un cumpleaños",
+  empresa: "un evento de empresa",
+  graduacion: "una graduación",
+};
+
+/** El mensaje para preguntar por WhatsApp con la cotización ya escrita. */
+export function textoDeCotizacion(e: ReturnType<typeof useEvento>): string {
+  if (!e.fecha || !e.resultado) return "";
+  const p = PAQUETES.find((x) => x.id === e.paquete)!;
+  return [
+    `Hola, quiero información para ${PARA[e.tipo]} el ${fechaLarga(e.fecha)}.`,
+    `${e.invitados} invitados, ${ESPACIOS[e.espacio].nombre.toLowerCase()}, paquete ${p.nombre.toLowerCase()}.`,
+    `En el sitio me salió en ${pesos(e.resultado.total)}.`,
+  ].join(" ");
+}
+
+function Recibo() {
+  const evento = useEvento();
+  const { fecha, resultado, tipo, invitados } = evento;
+  if (!fecha || !resultado) {
+    return (
+      <div className="h-96 animate-pulse rounded-3xl bg-papel-2 motion-reduce:animate-none" aria-hidden />
+    );
+  }
+  return (
+    <div className="rounded-3xl bg-white p-6 shadow-[0_24px_48px_-28px_rgb(19_35_29/0.45)] sm:p-7">
+      <h3 className="font-titulo text-2xl">Tu cotización</h3>
+      <p className="mt-1 text-[15px] text-tinta-suave first-letter:uppercase">
+        {nombreTipo(tipo)}, {fechaLarga(fecha)}, {invitados} invitados
+      </p>
+      <table className="mt-5 w-full text-[15px]">
+        <caption className="sr-only">Desglose de la cotización</caption>
+        <thead className="sr-only">
+          <tr>
+            <th scope="col">Concepto</th>
+            <th scope="col">Importe</th>
+          </tr>
+        </thead>
+        <tbody>
+          {resultado.renglones.map((r) => (
+            <tr key={r.concepto} className="border-b border-papel-2 align-top">
+              <th scope="row" className="py-2.5 pr-3 text-left font-normal">
+                <span className="block font-medium">{r.concepto}</span>
+                <span className="block text-[13.5px] text-tinta-suave">{r.detalle}</span>
+              </th>
+              <td className="cifras py-2.5 text-right">{pesos(r.monto)}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row" className="pt-4 text-left text-lg font-semibold">
+              Total con IVA
+            </th>
+            <td className="cifras pt-4 text-right font-titulo text-3xl">{pesos(resultado.total)}</td>
+          </tr>
+        </tfoot>
+      </table>
+      <p className="mt-1 text-right text-[15px] text-tinta-suave">
+        {pesos(resultado.porPersona)} por invitado
+      </p>
+
+      {resultado.excede > 0 && (
+        <p className="mt-4 rounded-xl bg-rosa/10 p-3 text-[15px] text-rosa-oscuro">
+          Son {resultado.excede} invitados más de los que caben en{" "}
+          {ESPACIOS[evento.espacio].nombre.toLowerCase()}.
+        </p>
+      )}
+
+      <p className="mt-5 border-t border-papel-2 pt-4 text-[15px]">
+        Apartas la fecha con <strong className="cifras">{pesos(resultado.apartado)}</strong> ({APARTADO * 100}{" "}
+        %) y liquidas antes del {fechaLarga(resultado.liquidarAntesDe)}, en los abonos que quieras.
+      </p>
+      <div className="mt-5 flex flex-col gap-2">
+        <a
+          href="#recorrido"
+          className="inline-flex min-h-12 items-center justify-center rounded-full bg-rosa px-6 py-2.5 text-center leading-snug text-balance font-semibold text-white hover:bg-rosa-oscuro"
+        >
+          Agendar recorrido y detener la fecha
+        </a>
+        <a
+          href={enlaceWhatsApp(textoDeCotizacion(evento))}
+          target="_blank"
+          rel="noopener"
+          className="inline-flex min-h-12 items-center justify-center rounded-full border-2 border-tinta px-6 text-center font-semibold hover:bg-papel"
+        >
+          Preguntar por WhatsApp
+        </a>
+      </div>
+    </div>
+  );
+}
+
+export function Cotizar() {
+  return (
+    <section id="cotizar" className="scroll-mt-4 px-5 py-16 sm:px-8 sm:py-24">
+      <div className="mx-auto max-w-6xl">
+        <h2 className="font-titulo text-4xl sm:text-5xl">Cuánto cuesta</h2>
+        <p className="mt-4 max-w-[60ch] text-lg text-tinta-suave">
+          El precio sale de tu fecha, tus invitados y lo que quieras incluir. Es el mismo que te damos en
+          persona: con IVA y sin cargos que aparezcan después.
+        </p>
+        <div className="mt-10 grid gap-12 lg:grid-cols-[1fr_24rem] lg:gap-14">
+          <div className="space-y-10">
+            <Invitados />
+            <Espacios />
+            <Paquetes />
+            <Extras />
+          </div>
+          <div className="lg:sticky lg:top-6 lg:self-start">
+            <Recibo />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
