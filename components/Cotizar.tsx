@@ -1,5 +1,8 @@
 "use client";
 
+import Link from "next/link";
+import { useId, useState, type FormEvent } from "react";
+import { cotizacionDesdeSitio } from "@/lib/panel/almacen";
 import { CALOR, nocheTipica } from "@/lib/clima";
 import { fechaLarga, nombreMes } from "@/lib/fechas";
 import { enlaceWhatsApp } from "@/lib/negocio";
@@ -267,16 +270,118 @@ function Recibo() {
         >
           Agendar recorrido y detener la fecha
         </a>
-        <a
-          href={enlaceWhatsApp(textoDeCotizacion(evento))}
-          target="_blank"
-          rel="noopener"
-          className="inline-flex min-h-12 items-center justify-center rounded-full border-2 border-tinta px-6 text-center font-semibold hover:bg-papel"
-        >
-          Preguntar por WhatsApp
-        </a>
+        <RecibirPorWhatsApp />
       </div>
     </div>
+  );
+}
+
+/**
+ * Para quien todavía no quiere agendar: le llega su cotización por WhatsApp y
+ * la quinta ya tiene su nombre y su número para darle seguimiento.
+ */
+function RecibirPorWhatsApp() {
+  const evento = useEvento();
+  const id = useId();
+  const [abierto, setAbierto] = useState(false);
+  const [error, setError] = useState("");
+  const [enviado, setEnviado] = useState<{ nombre: string; id: string } | null>(null);
+
+  if (enviado) {
+    return (
+      <div role="status" className="mt-2 rounded-2xl bg-hoja/10 p-4 text-[15px]">
+        <p className="font-semibold text-hoja">Listo, {enviado.nombre}.</p>
+        <p className="mt-1">
+          Te contestamos por WhatsApp en menos de 15 minutos, de 9 de la mañana a 9 de la noche, con la
+          cotización formal y los horarios para conocer la quinta.
+        </p>
+        <Link
+          href={`/panel/clientes#${enviado.id}`}
+          className="mt-2 inline-block text-[14px] underline underline-offset-4"
+        >
+          Ver cómo le llega a la quinta (demo)
+        </Link>
+      </div>
+    );
+  }
+
+  if (!abierto) {
+    return (
+      <button
+        type="button"
+        onClick={() => setAbierto(true)}
+        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-tinta px-6 text-center font-semibold hover:bg-papel"
+      >
+        Recibirla por WhatsApp
+      </button>
+    );
+  }
+
+  const enviar = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const datos = new FormData(e.currentTarget);
+    const nombre = String(datos.get("nombre") ?? "").trim();
+    const telefono = String(datos.get("telefono") ?? "").replace(/\D/g, "");
+    if (nombre.length < 2 || telefono.length !== 10) {
+      setError(nombre.length < 2 ? "Escribe tu nombre." : "Escribe tu WhatsApp a 10 dígitos.");
+      return;
+    }
+    const { tipo, fecha, invitados, espacio, paquete, extras } = evento;
+    if (!fecha) return;
+    const primer = nombre.split(" ")[0];
+    window.open(
+      enlaceWhatsApp(`Soy ${nombre}. ${textoDeCotizacion(evento)} ¿Me mandan la cotización formal?`),
+      "_blank",
+      "noopener",
+    );
+    const nuevo = cotizacionDesdeSitio({
+      nombre,
+      telefono,
+      cotizacion: { tipo, fecha, invitados, espacio, paquete, extras },
+    });
+    setEnviado({ nombre: primer, id: nuevo });
+  };
+
+  return (
+    <form onSubmit={enviar} noValidate className="mt-2 rounded-2xl bg-papel p-4">
+      <p className="text-[15px] font-semibold">¿A dónde te la mandamos?</p>
+      <div className="mt-3 grid gap-3">
+        <label className="flex flex-col gap-1 text-[15px]">
+          Tu nombre
+          <input
+            name="nombre"
+            autoComplete="name"
+            autoFocus
+            aria-describedby={error.startsWith("Escribe tu nombre") ? `${id}-error` : undefined}
+            className="min-h-12 rounded-xl border-2 border-papel-2 bg-white px-4 focus:border-tinta"
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-[15px]">
+          Tu WhatsApp
+          <input
+            name="telefono"
+            type="tel"
+            inputMode="numeric"
+            autoComplete="tel-national"
+            placeholder="667 123 4567"
+            aria-describedby={error.startsWith("Escribe tu WhatsApp") ? `${id}-error` : undefined}
+            className="min-h-12 rounded-xl border-2 border-papel-2 bg-white px-4 focus:border-tinta"
+          />
+        </label>
+      </div>
+      {error && (
+        <p id={`${id}-error`} role="alert" className="mt-2 text-[15px] font-semibold text-rosa-oscuro">
+          {error}
+        </p>
+      )}
+      <button
+        type="submit"
+        className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-tinta px-6 font-semibold text-papel hover:bg-noche-2"
+      >
+        Mandármela por WhatsApp
+      </button>
+      <p className="mt-2 text-[13.5px] text-tinta-suave">Solo la usamos para contestarte. Sin llamadas.</p>
+    </form>
   );
 }
 

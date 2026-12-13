@@ -14,41 +14,6 @@ import {
 import { TIPOS } from "@/lib/quinta";
 import { primerSabadoLibre, useEvento } from "./Evento";
 
-/** La guirnalda de focos que cuelga sobre el inicio; se enciende una sola vez al cargar. */
-export function Guirnalda() {
-  const focos = Array.from({ length: 15 }, (_, i) => {
-    const t = (i + 0.5) / 15;
-    const x = t * 1200;
-    // Dos tramos colgando entre tres postes.
-    const tramo = (t * 2) % 1;
-    const y = 18 + Math.sin(tramo * Math.PI) * 46;
-    return { x, y, retraso: 0.15 + i * 0.07 };
-  });
-  return (
-    <svg
-      viewBox="0 0 1200 110"
-      preserveAspectRatio="xMidYMin slice"
-      className="pointer-events-none absolute inset-x-0 top-0 h-24 w-full sm:h-28"
-      aria-hidden
-    >
-      <defs>
-        <radialGradient id="brillo">
-          <stop offset="0" stopColor="#ffd36e" stopOpacity="0.55" />
-          <stop offset="1" stopColor="#ffd36e" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <path d="M0 18 Q150 110 300 18 T600 18 T900 18 T1200 18" fill="none" stroke="#2c5244" strokeWidth="2" />
-      {focos.map((f) => (
-        <g key={f.x} className="foco" style={{ animationDelay: `${f.retraso}s` }}>
-          <circle cx={f.x} cy={f.y + 10} r="22" fill="url(#brillo)" />
-          <line x1={f.x} y1={f.y - 2} x2={f.x} y2={f.y + 4} stroke="#2c5244" strokeWidth="2" />
-          <circle cx={f.x} cy={f.y + 10} r="5.5" fill="#ffd36e" />
-        </g>
-      ))}
-    </svg>
-  );
-}
-
 const SEMANA = [
   ["D", "domingo"],
   ["L", "lunes"],
@@ -97,9 +62,9 @@ function Calendario() {
         >
           ‹
         </button>
-        <h2 className="font-titulo text-2xl first-letter:uppercase" aria-live="polite">
+        <h3 className="font-titulo text-2xl first-letter:uppercase" aria-live="polite">
           {titulo}
-        </h2>
+        </h3>
         <button
           type="button"
           onClick={() => setMes(sumarMeses(mes, 1))}
@@ -307,15 +272,37 @@ function cercanas(fecha: string, fechas: Map<string, unknown>, hoy: string): str
   return opciones.slice(0, 3);
 }
 
+/** Cuántos sábados quedan libres en los próximos tres meses: sale del mismo calendario. */
+export function AvisoDeFechas() {
+  const { hoy, fechas } = useEvento();
+  if (!hoy || !fechas) return <div className="h-9" aria-hidden />;
+  const hasta = sumarMeses(hoy, 3);
+  let libres = 0;
+  for (let d = sumarDias(hoy, 1); d <= hasta; d = sumarDias(d, 1)) {
+    if (diaDeLaSemana(d) === 6 && !fechas.has(d)) libres++;
+  }
+  return (
+    <a
+      href="#fechas"
+      className="inline-flex min-h-9 items-center gap-2.5 rounded-full bg-noche/70 px-4 py-1.5 text-[13px] leading-snug sm:text-[14px] ring-1 ring-papel/25 backdrop-blur-sm hover:bg-noche"
+    >
+      <span className="size-2 shrink-0 rounded-full bg-foco shadow-[0_0_10px_#ffd36e]" aria-hidden />
+      {libres === 0
+        ? "Los sábados de los próximos 3 meses ya se apartaron"
+        : `${libres === 1 ? "Queda 1 sábado libre" : `Quedan ${libres} sábados libres`} en los próximos 3 meses`}
+    </a>
+  );
+}
+
 export function Inicio() {
   const { tipo, elegirTipo } = useEvento();
   return (
-    <section id="inicio" className="de-noche bg-noche text-papel">
-      <div className="mx-auto grid max-w-6xl gap-10 px-5 pt-8 pb-16 sm:px-8 lg:grid-cols-[1fr_minmax(0,28rem)] lg:gap-x-16 lg:gap-y-10 lg:pt-12 lg:pb-24">
+    <section id="fechas" className="de-noche scroll-mt-2 bg-noche text-papel">
+      <div className="mx-auto grid max-w-6xl gap-10 px-5 pt-6 pb-16 sm:px-8 lg:grid-cols-[1fr_minmax(0,28rem)] lg:gap-x-16 lg:gap-y-10 lg:pt-10 lg:pb-24">
         <div>
-          <h1 className="font-titulo text-[2.6rem] leading-[1.05] text-balance sm:text-6xl">
+          <h2 className="font-titulo text-[2.4rem] leading-[1.05] text-balance sm:text-6xl">
             ¿Qué fecha tienes en mente?
-          </h1>
+          </h2>
           <p className="mt-5 max-w-[46ch] text-lg text-papel/80">
             Las fechas encendidas están libres. Elige una, cotiza al momento con tus invitados y te la
             detenemos tres días sin pagar mientras vienes a conocer la quinta.

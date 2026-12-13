@@ -13,24 +13,25 @@ export function Logo({ className = "size-9" }: { className?: string }) {
 }
 
 const ENLACES = [
-  { href: "/#cotizar", texto: "Cotizar" },
+  { href: "/#fechas", texto: "Fechas libres" },
+  { href: "/#cotizar", texto: "Precios" },
+  { href: "/#galeria", texto: "Fotos" },
   { href: "/#plano", texto: "Tus mesas" },
-  { href: "/#lugar", texto: "El lugar" },
   { href: "/#preguntas", texto: "Preguntas" },
 ];
 
 export function Encabezado({ claro = false }: { claro?: boolean }) {
   return (
     <header className={claro ? "bg-noche text-papel" : "relative z-10 text-papel"}>
-      <div className="de-noche mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
-        <Link href="/" className="flex items-center gap-2.5 rounded-sm">
-          <Logo />
-          <span className="font-titulo text-lg leading-none whitespace-nowrap sm:text-2xl">
+      <div className="de-noche mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:px-8">
+        <Link href="/" className="flex min-w-0 items-center gap-2 rounded-sm sm:gap-2.5">
+          <Logo className="size-8 shrink-0 sm:size-9" />
+          <span className="font-titulo text-base leading-none whitespace-nowrap min-[400px]:text-lg sm:text-2xl">
             Quinta Tamarindo
           </span>
         </Link>
-        <nav aria-label="Principal" className="hidden md:block">
-          <ul className="flex items-center gap-7 text-[15px]">
+        <nav aria-label="Principal" className="hidden lg:block">
+          <ul className="flex items-center gap-6 text-[15px]">
             {ENLACES.map((e) => (
               <li key={e.href}>
                 <Link href={e.href} className="rounded-sm hover:text-foco">
@@ -42,9 +43,9 @@ export function Encabezado({ claro = false }: { claro?: boolean }) {
         </nav>
         <Link
           href="/#recorrido"
-          className="inline-flex min-h-11 items-center rounded-full bg-foco px-4 text-[14px] font-semibold whitespace-nowrap text-noche hover:bg-foco-suave sm:px-5 sm:text-[15px]"
+          className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-foco px-4 text-[14px] font-semibold whitespace-nowrap text-noche hover:bg-foco-suave sm:px-5 sm:text-[15px]"
         >
-          Agendar recorrido
+          Agendar<span className="max-[399px]:sr-only">&nbsp;recorrido</span>
         </Link>
       </div>
     </header>

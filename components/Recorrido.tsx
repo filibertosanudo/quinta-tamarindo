@@ -123,13 +123,13 @@ export function Recorrido() {
             {ESPACIOS[espacio].nombre.toLowerCase()}:{" "}
             <strong className="cifras">{pesos(resultado.total)}</strong>.{" "}
             {fechaDisponible ? (
-              <a href="#inicio" className="underline underline-offset-4">
+              <a href="#fechas" className="underline underline-offset-4">
                 Cambiar fecha
               </a>
             ) : (
               <>
                 <span className="font-semibold text-rosa-oscuro">Esa fecha ya no está libre.</span>{" "}
-                <a href="#inicio" className="underline underline-offset-4">
+                <a href="#fechas" className="underline underline-offset-4">
                   Elegir otra
                 </a>
               </>
@@ -242,8 +242,8 @@ export function Recorrido() {
           Agendar recorrido por WhatsApp
         </button>
         <p className="mt-3 text-[14px] text-tinta-suave">
-          Se abre WhatsApp con tu cotización ya escrita. La fecha queda en espera {DIAS_DE_ESPERA} días, sin
-          pagar nada.
+          Se abre WhatsApp con tu cotización ya escrita y te confirmamos el recorrido en menos de 15 minutos
+          (de 9 de la mañana a 9 de la noche). La fecha queda en espera {DIAS_DE_ESPERA} días, sin pagar nada.
         </p>
       </form>
     </Seccion>
@@ -253,7 +253,7 @@ export function Recorrido() {
 function Seccion({ children }: { children: React.ReactNode }) {
   return (
     <section id="recorrido" className="scroll-mt-4 px-5 py-16 sm:px-8 sm:py-24">
-      <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
+      <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
         <div>
           <h2 className="font-titulo text-4xl sm:text-5xl">Ven a conocerla</h2>
           <p className="mt-4 text-lg text-tinta-suave">

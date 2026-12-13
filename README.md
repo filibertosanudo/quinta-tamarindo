@@ -12,6 +12,10 @@ sistema de la serie por giro de negocio, después de
 [Lindero](https://github.com/filibertosanudo/inmobilaria) (inmobiliarias) y
 [Mediodía](https://github.com/filibertosanudo/mediodia) (paneles solares).
 
+**Demo:** [quinta-tamarindo.vercel.app](https://quinta-tamarindo.vercel.app).
+El panel del dueño está en
+[/panel](https://quinta-tamarindo.vercel.app/panel).
+
 <p align="center">
   <img src="docs/capturas/inicio.jpg" alt="El inicio: la pregunta y el calendario con las fechas libres encendidas" width="70%">
   <img src="docs/capturas/movil-inicio.jpg" alt="El inicio en el celular" width="24%">
@@ -20,8 +24,11 @@ sistema de la serie por giro de negocio, después de
 <details>
 <summary>Más pantallas</summary>
 <p align="center">
+  <img src="docs/capturas/fechas.jpg" alt="El calendario con las fechas libres encendidas" width="70%">
+  <img src="docs/capturas/galeria.jpg" alt="Las fotos de una noche en la quinta" width="70%">
   <img src="docs/capturas/cotizar.jpg" alt="El cotizador: invitados, espacio, paquete, extras y el total" width="70%">
   <img src="docs/capturas/movil-cotizar.jpg" alt="La cotización en el celular" width="24%">
+  <img src="docs/capturas/cotizacion-whatsapp.jpg" alt="La cotización pedida por WhatsApp, con el tiempo de respuesta" width="70%">
   <img src="docs/capturas/plano.jpg" alt="El plano del jardín con las mesas acomodadas bajo los tamarindos" width="70%">
   <img src="docs/capturas/movil-plano.jpg" alt="El plano en el celular" width="24%">
   <img src="docs/capturas/lugar.jpg" alt="Qué tan fresca es la noche cada mes" width="70%">
@@ -34,15 +41,24 @@ sistema de la serie por giro de negocio, después de
 
 Quien busca dónde hacer su boda o los XV de su hija trae primero una pregunta:
 *¿está libre mi fecha?* Casi todas las quintas la contestan por WhatsApp,
-horas después, y el precio llega en un PDF. Aquí el inicio es esa pregunta, con
-el calendario a la vista: las fechas libres están encendidas como los focos de
-una guirnalda y las ocupadas, apagadas. Al elegir una, el sitio dice a qué hora
+horas después, y el precio llega en un PDF. Aquí el sitio abre con una noche
+en la quinta, cuántos sábados quedan libres en los próximos tres meses y dos
+caminos: ver fechas y precios o agendar el recorrido. Justo abajo está el
+calendario: las fechas libres están encendidas como los focos de una guirnalda
+y las ocupadas, apagadas. Al elegir una, el sitio dice a qué hora
 se mete el sol ese día y qué tan fresca será la noche, y de ahí sale una
 cotización completa, el acomodo de las mesas y el recorrido para conocer el
 lugar, con la fecha detenida mientras tanto.
 
 ## Qué tiene
 
+- **Una portada que da razones para escribir.** La foto de una noche en la
+  quinta, cuántos sábados quedan libres (sale del mismo calendario, no es un
+  número inventado), la calificación en Google, los eventos hechos y en cuánto
+  tiempo se contesta por WhatsApp.
+- **Fotos de una noche aquí:** la ceremonia, la salida de los novios, las
+  mesas, el banquete, el salón y la fiesta, y lo que dicen quienes ya hicieron
+  su evento.
 - **Fechas libres a la vista.** Un año de calendario con lo libre, lo apartado
   y lo que alguien tiene en espera. Si la fecha ya está ocupada, el sitio
   sugiere los sábados libres más cercanos en vez de solo decir que no.
@@ -69,8 +85,15 @@ lugar, con la fecha detenida mientras tanto.
   sábado en la mañana). Abre WhatsApp con la cotización ya escrita, y la fecha
   queda en espera tres días sin pagar nada: en el calendario se ve punteada
   para los demás. La confirmación lleva un enlace para verla llegar al panel.
-- **Siempre a un toque de agendar.** En el celular, al dejar atrás el inicio
-  queda abajo una barra con la fecha, el total y el botón del recorrido.
+- **Recibir la cotización por WhatsApp.** Para quien todavía no quiere
+  agendar: con su nombre y su WhatsApp le llega la cotización, el sitio le dice
+  en cuánto tiempo le contestan, y la quinta ya lo tiene en el panel como
+  cliente que cotizó, con el mensaje para invitarlo al recorrido.
+- **Siempre a un toque de agendar.** En el celular, al dejar atrás la portada
+  queda abajo una barra con la fecha, el total y el botón del recorrido; en la
+  computadora, un botón fijo para escribir por WhatsApp.
+- **Hecho para el celular.** Revisado a 320, 360, 390 y 430 px de ancho, sin
+  nada que se salga de la pantalla ni deje una franja en blanco al deslizar.
 - **Preguntas frecuentes** sobre el apartado, cuándo se liquida, los cambios de
   fecha, la banda, la banquetera o el pastel propios y qué pasa si llueve.
 - **Imagen para compartir** por WhatsApp con la pregunta y el calendario,
@@ -147,6 +170,9 @@ La quinta de noche: el verde casi negro del jardín bajo los árboles y el
 amarillo de los focos de la guirnalda, que es también como se marcan las fechas
 libres. Los títulos van en Young Serif, redonda y cálida como una invitación;
 el texto, en Onest. El rosa se reserva para agendar y para lo que urge.
+
+Las fotos son de [Unsplash](https://unsplash.com) y se usan bajo su licencia;
+una quinta real pone las suyas en `public/fotos/`.
 
 ## Correr el proyecto
 

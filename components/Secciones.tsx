@@ -66,19 +66,21 @@ function NochesDelAnio() {
         </span>
         <span>Temperatura típica a las 9 de la noche en Culiacán, aproximada.</span>
       </figcaption>
-      <table className="sr-only">
-        <caption>Temperatura típica a las 9 de la noche en Culiacán por mes</caption>
-        <tbody>
-          {NOCHE_POR_MES.map((t, i) => (
-            <tr key={i}>
-              <th scope="row">{MESES_LARGOS[i]}</th>
-              <td>
-                {t} °C{t >= CALOR ? ", conviene el salón" : ""}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="sr-only">
+        <table>
+          <caption>Temperatura típica a las 9 de la noche en Culiacán por mes</caption>
+          <tbody>
+            {NOCHE_POR_MES.map((t, i) => (
+              <tr key={i}>
+                <th scope="row">{MESES_LARGOS[i]}</th>
+                <td>
+                  {t} °C{t >= CALOR ? ", conviene el salón" : ""}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }

@@ -16,7 +16,7 @@ export function BarraMovil() {
   const [enRecorrido, setEnRecorrido] = useState(false);
 
   useEffect(() => {
-    const inicio = document.getElementById("inicio");
+    const inicio = document.getElementById("portada");
     const recorrido = document.getElementById("recorrido");
     if (!inicio || !recorrido) return;
     const a = new IntersectionObserver(([e]) => setPasoInicio(!e.isIntersecting), {

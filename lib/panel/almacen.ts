@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { fechaLarga, hoyLocal, sumarDias } from "@/lib/fechas";
-import { DIAS_DE_ESPERA, cotizar, pesos, type Cotizacion } from "@/lib/quinta";
+import { DIAS_DE_ESPERA, cotizar, nombreTipo, pesos, type Cotizacion } from "@/lib/quinta";
 import {
   horaBonita,
   nombreEtapa,
@@ -122,6 +122,29 @@ export function solicitarDesdeSitio(s: Solicitud): string {
         true,
       ),
     ],
+    propio: true,
+  };
+  cambiar((d) => ({ ...d, clientes: [cliente, ...d.clientes] }));
+  return id;
+}
+
+/** Quien pidió su cotización por WhatsApp sin agendar recorrido: un prospecto para darle seguimiento. */
+export function cotizacionDesdeSitio(s: Omit<Solicitud, "recorrido" | "festejado">): string {
+  const hoy = hoyLocal();
+  const id = nuevoId("s");
+  const total = cotizar(s.cotizacion).total;
+  const cliente: Cliente = {
+    id,
+    nombre: s.nombre,
+    telefono: s.telefono,
+    festejado: `${nombreTipo(s.cotizacion.tipo)} de ${s.nombre.split(" ")[0]}`,
+    origen: "sitio",
+    etapa: "cotizo",
+    creado: hoy,
+    cotizacion: s.cotizacion,
+    total,
+    pagos: [],
+    notas: [nota(`Pidió su cotización por WhatsApp desde el sitio (${pesos(total)}).`, true)],
     propio: true,
   };
   cambiar((d) => ({ ...d, clientes: [cliente, ...d.clientes] }));
