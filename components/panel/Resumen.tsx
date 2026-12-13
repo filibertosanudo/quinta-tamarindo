@@ -57,7 +57,7 @@ export function Resumen() {
 
   // Lo que toca hacer: lo urgente primero, luego lo de hoy y mañana.
   const tareas = clientes
-    .map((c) => ({ c, p: pendiente(c, hoy) }))
+    .map((c) => ({ c, p: pendiente(c, hoy, ocupadas) }))
     .filter((x): x is { c: Cliente; p: NonNullable<typeof x.p> } =>
       Boolean(x.p && (x.p.urgente || (x.p.dia && diasEntre(hoy, x.p.dia) <= 1))),
     )

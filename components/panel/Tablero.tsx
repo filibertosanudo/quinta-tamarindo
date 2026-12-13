@@ -4,7 +4,15 @@ import Link from "next/link";
 import { useId, useState } from "react";
 import { diasEntre, fechaCorta, fechaRelativa, semanaCorta } from "@/lib/fechas";
 import { usePanel } from "@/lib/panel/almacen";
-import { ETAPAS, ETAPAS_ABIERTAS, pendiente, saldo, type Cliente, type Etapa } from "@/lib/panel/datos";
+import {
+  ETAPAS,
+  ETAPAS_ABIERTAS,
+  mapaDeFechas,
+  pendiente,
+  saldo,
+  type Cliente,
+  type Etapa,
+} from "@/lib/panel/datos";
 import { pesos, pesosCortos } from "@/lib/quinta";
 import { HojaCliente, useClienteAbierto } from "./ConCliente";
 import { Cargando, Titulo, useHoy } from "./comun";
@@ -33,6 +41,7 @@ export function Tablero() {
   const porFecha = (a: Cliente, b: Cliente) => a.cotizacion.fecha.localeCompare(b.cotizacion.fecha);
   const deEtapa = (e: Etapa) => datos.clientes.filter((c) => c.etapa === e && coincide(c)).sort(porFecha);
   const abiertos = datos.clientes.filter((c) => ETAPAS_ABIERTAS.includes(c.etapa));
+  const fechas = mapaDeFechas(datos, hoy);
 
   return (
     <>
@@ -97,7 +106,7 @@ export function Tablero() {
               <ul className="space-y-2.5">
                 {lista.map((c) => (
                   <li key={c.id}>
-                    <Tarjeta c={c} hoy={hoy} alAbrir={() => abrir(c)} />
+                    <Tarjeta c={c} hoy={hoy} fechas={fechas} alAbrir={() => abrir(c)} />
                   </li>
                 ))}
                 {todos.length === 0 && (
@@ -154,8 +163,18 @@ export function Tablero() {
   );
 }
 
-function Tarjeta({ c, hoy, alAbrir }: { c: Cliente; hoy: string; alAbrir: () => void }) {
-  const p = pendiente(c, hoy);
+function Tarjeta({
+  c,
+  hoy,
+  fechas,
+  alAbrir,
+}: {
+  c: Cliente;
+  hoy: string;
+  fechas: ReturnType<typeof mapaDeFechas>;
+  alAbrir: () => void;
+}) {
+  const p = pendiente(c, hoy, fechas);
   const falta = saldo(c);
   const pagos = c.etapa === "aparto" || c.etapa === "liquidado";
   return (

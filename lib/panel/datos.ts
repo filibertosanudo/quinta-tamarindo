@@ -71,6 +71,8 @@ export type Cliente = {
   motivo?: string;
   /** Llegó desde el sitio en este navegador: no se recorre con la demo. */
   propio?: boolean;
+  /** Quería una fecha que ya estaba tomada y pidió que le avisaran si se libera. */
+  avisarSiSeLibera?: boolean;
 };
 
 export type DatosPanel = { version: 1; dia: string; clientes: Cliente[] };
@@ -109,11 +111,30 @@ export function mapaDeFechas(
   return mapa;
 }
 
-/** Lo que toca hacer con un cliente, y si urge. */
-export function pendiente(c: Cliente, hoy: string): { texto: string; urgente: boolean; dia?: string } | null {
+/** Para quien espera una fecha tomada: si ya nadie más la ocupa. */
+export function seLibero(c: Cliente, fechas: Map<string, { cliente: Cliente }>): boolean {
+  const quien = fechas.get(c.cotizacion.fecha);
+  return !quien || quien.cliente.id === c.id;
+}
+
+/** Lo que toca hacer con un cliente, y si urge. `fechas` hace falta para la lista de espera. */
+export function pendiente(
+  c: Cliente,
+  hoy: string,
+  fechas?: Map<string, { cliente: Cliente }>,
+): { texto: string; urgente: boolean; dia?: string } | null {
   const fecha = c.cotizacion.fecha;
   switch (c.etapa) {
     case "cotizo": {
+      if (c.avisarSiSeLibera && fechas) {
+        return seLibero(c, fechas)
+          ? { texto: "Se liberó la fecha que quería: avisarle antes que a nadie", urgente: true, dia: hoy }
+          : {
+              texto: "Espera a que se libere su fecha: ofrecerle las cercanas",
+              urgente: false,
+              dia: c.creado,
+            };
+      }
       if (c.esperaHasta && c.esperaHasta >= hoy && diasEntre(hoy, c.esperaHasta) <= 1) {
         return {
           texto: `La espera vence ${fechaRelativa(c.esperaHasta, hoy)}: invitar al recorrido`,

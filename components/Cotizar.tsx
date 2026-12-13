@@ -13,6 +13,7 @@ import {
   MAX_INVITADOS,
   MIN_INVITADOS,
   PAQUETES,
+  cotizacionEnEnlace,
   nombreTipo,
   pesos,
   type Espacio,
@@ -186,6 +187,16 @@ function Extras() {
   );
 }
 
+/** Cómo se nombra el evento al compartirlo con quien lo organiza contigo. */
+const EL_EVENTO: Record<TipoEvento, string> = {
+  boda: "la boda",
+  xv: "los XV",
+  bautizo: "el bautizo",
+  cumple: "el cumpleaños",
+  empresa: "el evento",
+  graduacion: "la graduación",
+};
+
 const PARA: Record<TipoEvento, string> = {
   boda: "mi boda",
   xv: "unos XV años",
@@ -216,6 +227,11 @@ function Recibo() {
   }
   return (
     <div className="rounded-3xl bg-white p-6 shadow-[0_24px_48px_-28px_rgb(19_35_29/0.45)] sm:p-7">
+      {evento.compartida && (
+        <p className="mb-4 rounded-xl bg-foco/25 px-3 py-2 text-[14px] leading-snug">
+          Esta es la cotización que te compartieron. Cambia lo que quieras y el total se ajusta.
+        </p>
+      )}
       <h3 className="font-titulo text-2xl">Tu cotización</h3>
       <p className="mt-1 text-[15px] text-tinta-suave first-letter:uppercase">
         {nombreTipo(tipo)}, {fechaLarga(fecha)}, {invitados} invitados
@@ -271,6 +287,52 @@ function Recibo() {
           Agendar recorrido y detener la fecha
         </a>
         <RecibirPorWhatsApp />
+        <Compartir />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Una boda o unos XV casi nunca los decide una sola persona: la cotización se
+ * manda tal cual, y quien abre el enlace ve la misma fecha, invitados y extras.
+ */
+function Compartir() {
+  const evento = useEvento();
+  const [copiado, setCopiado] = useState(false);
+  const { tipo, fecha, invitados, espacio, paquete, extras, resultado } = evento;
+  if (!fecha || !resultado) return null;
+  const enlace = () =>
+    `${window.location.origin}/?${cotizacionEnEnlace({ tipo, fecha, invitados, espacio, paquete, extras })}#cotizar`;
+  const mandar = () => {
+    const texto = `Mira lo que sale ${EL_EVENTO[tipo]} en la Quinta Tamarindo el ${fechaLarga(fecha)}: ${pesos(resultado.total)} para ${invitados} invitados. Aquí la ves completa y la puedes cambiar: ${enlace()}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
+  };
+  const copiar = async () => {
+    try {
+      await navigator.clipboard.writeText(enlace());
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 2500);
+    } catch {
+      setCopiado(false);
+    }
+  };
+  return (
+    <div className="mt-3 border-t border-papel-2 pt-4">
+      <p className="text-[15px] font-semibold">¿Lo decides con alguien más?</p>
+      <p className="mt-1 text-[14px] leading-snug text-tinta-suave">
+        Mándale esta cotización: la abre con tu fecha, tus invitados y tus extras.
+      </p>
+      <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-[15px] font-semibold">
+        <button type="button" onClick={mandar} className="min-h-11 underline underline-offset-4">
+          Mandarla por WhatsApp
+        </button>
+        <button type="button" onClick={copiar} className="min-h-11 underline underline-offset-4">
+          Copiar el enlace
+        </button>
+        <span role="status" className="self-center text-[14px] font-normal text-hoja">
+          {copiado ? "Enlace copiado." : ""}
+        </span>
       </div>
     </div>
   );

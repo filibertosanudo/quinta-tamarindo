@@ -6,6 +6,7 @@ import { usePanel } from "@/lib/panel/almacen";
 import { mapaDeFechas, type Cliente, type EstadoFecha } from "@/lib/panel/datos";
 import {
   TIPOS,
+  cotizacionDeEnlace,
   cotizar,
   extrasValidos,
   type Espacio,
@@ -36,6 +37,8 @@ type Estado = {
   fechas: Map<string, { estado: EstadoFecha; cliente: Cliente }> | null;
   /** La espera que el visitante ya puso desde este navegador, si la hay. */
   miEspera: Cliente | null;
+  /** Llegó con una cotización que alguien le compartió. */
+  compartida: boolean;
   elegirTipo: (t: TipoEvento) => void;
   elegirFecha: (f: string) => void;
   elegirInvitados: (n: number) => void;
@@ -49,6 +52,13 @@ const Contexto = createContext<Estado | null>(null);
 const sinSuscripcion = () => () => {};
 function useHoy() {
   return useSyncExternalStore(sinSuscripcion, hoyLocal, () => null);
+}
+function useBusqueda() {
+  return useSyncExternalStore(
+    sinSuscripcion,
+    () => window.location.search,
+    () => "",
+  );
 }
 
 /** El primer sábado libre a partir de `desde`. */
@@ -75,6 +85,29 @@ export function ProveedorEvento({ children }: { children: ReactNode }) {
   const [paquete, setPaquete] = useState<Paquete>("todo");
   const [extras, setExtras] = useState<ExtraId[]>(TIPOS[0].sugeridos);
   const [extrasTocados, setExtrasTocados] = useState(false);
+
+  // Una cotización compartida se aplica una sola vez, en cuanto el navegador
+  // tiene la dirección; después el visitante la cambia como cualquier otra.
+  const enlace = useBusqueda();
+  const [aplicada, setAplicada] = useState<string | null>(null);
+  const compartida = cotizacionDeEnlace(enlace);
+  if (enlace && aplicada !== enlace) {
+    setAplicada(enlace);
+    if (compartida) {
+      if (compartida.tipo) setTipo(compartida.tipo);
+      if (compartida.fecha) setFechaPropia(compartida.fecha);
+      if (compartida.invitados) {
+        setInvitados(compartida.invitados);
+        setInvitadosTocados(true);
+      }
+      if (compartida.espacio) setEspacio(compartida.espacio);
+      if (compartida.paquete) setPaquete(compartida.paquete);
+      if (compartida.extras) {
+        setExtras(compartida.extras);
+        setExtrasTocados(true);
+      }
+    }
+  }
 
   const fechas = useMemo(() => (datos && hoy ? mapaDeFechas(datos, hoy) : null), [datos, hoy]);
   const sugerida = useMemo(
@@ -110,6 +143,7 @@ export function ProveedorEvento({ children }: { children: ReactNode }) {
     resultado,
     fechas,
     miEspera,
+    compartida: Boolean(compartida),
     elegirTipo: (t) => {
       setTipo(t);
       const base = TIPOS.find((x) => x.id === t)!;

@@ -62,6 +62,11 @@ lugar, con la fecha detenida mientras tanto.
 - **Fechas libres a la vista.** Un año de calendario con lo libre, lo apartado
   y lo que alguien tiene en espera. Si la fecha ya está ocupada, el sitio
   sugiere los sábados libres más cercanos en vez de solo decir que no.
+- **Avísame si se libera.** Si la fecha que quieren ya está tomada, dejan su
+  nombre y su WhatsApp y quedan en lista de espera. En el panel aparecen como
+  pendiente ("ofrecerle las fechas cercanas") y, si el evento de esa fecha se
+  cae, el aviso sube a urgente: escribirle antes que a nadie. Las bodas se
+  cancelan; esa fecha ya no se queda vacía.
 - **El sol y el calor de ese día.** La hora en que se mete el sol en Culiacán
   se calcula para la fecha elegida, y con ella la hora sugerida de la ceremonia
   (45 minutos antes, con la luz de la tarde). También dice qué temperatura
@@ -73,6 +78,9 @@ lugar, con la fecha detenida mientras tanto.
   extras sugeridos: la ceremonia para una boda, la mesa de dulces para unos XV.
   El recibo enseña cada renglón, el costo por invitado, el apartado del 30 % y
   hasta cuándo se liquida.
+- **La cotización se comparte.** Una boda no la decide una sola persona: la
+  cotización se manda por WhatsApp o se copia como enlace, y quien lo abre ve
+  la misma fecha, invitados, espacio, paquete y extras, y puede cambiarlos.
 - **Así se acomodan tus invitados.** El plano del jardín o del salón con las
   mesas de 10 llenándose desde la pista hacia afuera: en el jardín quedan bajo
   los tamarindos, con las guirnaldas de árbol a árbol. Dice cuántas mesas son y

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useId, useState, type FormEvent } from "react";
 import { CALOR, horaDeCeremonia, horaReloj, nocheTipica, puestaDeSol } from "@/lib/clima";
 import {
   diaDeLaSemana,
@@ -11,6 +12,7 @@ import {
   sumarDias,
   sumarMeses,
 } from "@/lib/fechas";
+import { avisoSiSeLibera } from "@/lib/panel/almacen";
 import { TIPOS } from "@/lib/quinta";
 import { primerSabadoLibre, useEvento } from "./Evento";
 
@@ -245,6 +247,7 @@ function SobreLaFecha() {
           ))}
         </ul>
       )}
+      {ocupada && !mia && <AvisameSiSeLibera key={fecha} />}
       {(!ocupada || mia) && (
         <a
           href="#cotizar"
@@ -254,6 +257,109 @@ function SobreLaFecha() {
         </a>
       )}
     </div>
+  );
+}
+
+/**
+ * Quien quería una fecha tomada no se va con las manos vacías: deja su
+ * WhatsApp y la quinta lo tiene en la lista de espera de esa fecha.
+ */
+function AvisameSiSeLibera() {
+  const evento = useEvento();
+  const id = useId();
+  const [abierto, setAbierto] = useState(false);
+  const [error, setError] = useState("");
+  const [listo, setListo] = useState<{ nombre: string; id: string } | null>(null);
+
+  if (listo) {
+    return (
+      <div role="status" className="mt-5 rounded-2xl bg-noche-3 p-4 text-[15px] ring-1 ring-foco/40">
+        <p className="font-semibold text-foco">Listo, {listo.nombre}.</p>
+        <p className="mt-1">
+          Si esa fecha se libera, te escribimos por WhatsApp antes que a nadie. Mientras, puedes cotizar con
+          otra.
+        </p>
+        <Link
+          href={`/panel/clientes#${listo.id}`}
+          className="mt-2 inline-block text-[14px] underline underline-offset-4"
+        >
+          Ver cómo le llega a la quinta (demo)
+        </Link>
+      </div>
+    );
+  }
+
+  if (!abierto) {
+    return (
+      <button
+        type="button"
+        onClick={() => setAbierto(true)}
+        className="mt-5 inline-flex min-h-12 items-center rounded-full bg-foco px-6 font-semibold text-noche hover:bg-foco-suave"
+      >
+        Avísame si se libera
+      </button>
+    );
+  }
+
+  const enviar = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const datos = new FormData(e.currentTarget);
+    const nombre = String(datos.get("nombre") ?? "").trim();
+    const telefono = String(datos.get("telefono") ?? "").replace(/\D/g, "");
+    if (nombre.length < 2) return setError("Escribe tu nombre.");
+    if (telefono.length !== 10) return setError("Escribe tu WhatsApp a 10 dígitos.");
+    const { tipo, fecha, invitados, espacio, paquete, extras } = evento;
+    if (!fecha) return;
+    const nuevo = avisoSiSeLibera({
+      nombre,
+      telefono,
+      cotizacion: { tipo, fecha, invitados, espacio, paquete, extras },
+    });
+    setListo({ nombre: nombre.split(" ")[0], id: nuevo });
+  };
+
+  const campo =
+    "min-h-12 rounded-xl border-2 border-papel/25 bg-noche-2 px-4 text-papel placeholder:text-papel/45 focus:border-foco";
+  return (
+    <form onSubmit={enviar} noValidate className="mt-5 max-w-md rounded-2xl bg-noche-3 p-4">
+      <p className="text-[15px] font-semibold">Te escribimos si esa fecha se libera</p>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <label className="flex flex-col gap-1 text-[15px]">
+          Tu nombre
+          <input
+            name="nombre"
+            autoComplete="name"
+            autoFocus
+            aria-describedby={error.startsWith("Escribe tu nombre") ? `${id}-error` : undefined}
+            className={campo}
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-[15px]">
+          Tu WhatsApp
+          <input
+            name="telefono"
+            type="tel"
+            inputMode="numeric"
+            autoComplete="tel-national"
+            placeholder="667 123 4567"
+            aria-describedby={error.startsWith("Escribe tu WhatsApp") ? `${id}-error` : undefined}
+            className={campo}
+          />
+        </label>
+      </div>
+      {error && (
+        <p id={`${id}-error`} role="alert" className="mt-2 text-[15px] font-semibold text-foco">
+          {error}
+        </p>
+      )}
+      <button
+        type="submit"
+        className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-foco px-6 font-semibold text-noche hover:bg-foco-suave"
+      >
+        Avísame
+      </button>
+      <p className="mt-2 text-[13.5px] text-papel/70">Solo te escribimos por esta fecha. Sin llamadas.</p>
+    </form>
   );
 }
 

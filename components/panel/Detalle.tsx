@@ -2,15 +2,24 @@
 
 import { useId, useRef, useState, type FormEvent } from "react";
 import { diaDeLaSemana, diasEntre, fechaCorta, fechaLarga, fechaRelativa, sumarDias } from "@/lib/fechas";
-import { agendarRecorrido, agregarNota, moverEtapa, quitarPago, registrarPago } from "@/lib/panel/almacen";
+import {
+  agendarRecorrido,
+  agregarNota,
+  moverEtapa,
+  quitarPago,
+  registrarPago,
+  usePanel,
+} from "@/lib/panel/almacen";
 import {
   ETAPAS,
   FORMAS_PAGO,
   NOMBRE_ORIGEN,
   horaBonita,
   liquidarAntes,
+  mapaDeFechas,
   pagado,
   saldo,
+  seLibero,
   type Cliente,
   type Etapa,
   type FormaPago,
@@ -87,6 +96,8 @@ const claseBoton =
 
 function SiguientePaso({ c, hoy, alApartar }: { c: Cliente; hoy: string; alApartar: () => void }) {
   const id = useId();
+  const datos = usePanel();
+  const libre = Boolean(c.avisarSiSeLibera && datos && seLibero(c, mapaDeFechas(datos, hoy)));
   const nombre = primerNombre(c.nombre);
   const fecha = fechaLarga(c.cotizacion.fecha);
   const falta = saldo(c);
@@ -99,6 +110,17 @@ function SiguientePaso({ c, hoy, alApartar }: { c: Cliente; hoy: string; alApart
 
   switch (c.etapa) {
     case "cotizo":
+      if (c.avisarSiSeLibera) {
+        titulo = libre ? "Se liberó su fecha" : "Lista de espera";
+        texto = libre
+          ? `El ${fecha} ya está libre y lo pidió antes que nadie. Avísale hoy e invítalo al recorrido para detenérsela.`
+          : `Quiere el ${fecha}, que está tomado. Si se libera, aparece aquí; mientras, ofrécele las fechas cercanas.`;
+        mensaje = libre
+          ? `Hola ${nombre}, ¡buenas noticias! Se liberó el ${fecha} que querías para tu evento. Te lo podemos detener tres días sin pagar nada mientras vienes a conocer la quinta. ¿Te queda venir esta semana?`
+          : `Hola ${nombre}, recibimos tu mensaje. El ${fecha} sigue tomado, pero si se libera te avisamos a ti primero. Mientras, ¿te interesa ver otras fechas cercanas? Te las paso con su precio.`;
+        accion = libre ? <FormaRecorrido c={c} hoy={hoy} /> : null;
+        break;
+      }
       titulo = "Invitarlo al recorrido";
       texto = c.esperaHasta
         ? `Tiene la fecha en espera hasta el ${fechaLarga(c.esperaHasta)}. Si no viene, se libera sola.`

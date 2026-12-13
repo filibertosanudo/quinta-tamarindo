@@ -202,3 +202,36 @@ export function pesosCortos(n: number): string {
   if (n >= 10_000) return `$${Math.round(n / 1000)} mil`;
   return pesosSimples(n);
 }
+
+/** La cotización en la dirección del sitio, para mandarla a quien decide contigo. */
+export function cotizacionEnEnlace(c: Cotizacion): string {
+  const q = new URLSearchParams({
+    f: c.fecha,
+    t: c.tipo,
+    i: String(c.invitados),
+    e: c.espacio,
+    p: c.paquete,
+  });
+  if (c.extras.length) q.set("x", c.extras.join(","));
+  return q.toString();
+}
+
+/** Lee una cotización compartida; ignora lo que no reconoce en vez de fallar. */
+export function cotizacionDeEnlace(busqueda: string): Partial<Cotizacion> | null {
+  const q = new URLSearchParams(busqueda);
+  if (!q.has("f") && !q.has("t")) return null;
+  const c: Partial<Cotizacion> = {};
+  const f = q.get("f");
+  if (f && /^\d{4}-\d{2}-\d{2}$/.test(f)) c.fecha = f;
+  const t = q.get("t");
+  if (TIPOS.some((x) => x.id === t)) c.tipo = t as TipoEvento;
+  const i = Number(q.get("i"));
+  if (Number.isInteger(i) && i >= MIN_INVITADOS && i <= MAX_INVITADOS) c.invitados = i;
+  const e = q.get("e");
+  if (e === "jardin" || e === "salon") c.espacio = e;
+  const p = q.get("p");
+  if (PAQUETES.some((x) => x.id === p)) c.paquete = p as Paquete;
+  if (q.has("x"))
+    c.extras = (q.get("x") ?? "").split(",").filter((x): x is ExtraId => EXTRAS.some((y) => y.id === x));
+  return c;
+}

@@ -151,6 +151,35 @@ export function cotizacionDesdeSitio(s: Omit<Solicitud, "recorrido" | "festejado
   return id;
 }
 
+/** Quiere una fecha tomada: queda en la lista de espera de esa fecha, sin detenerla. */
+export function avisoSiSeLibera(s: Omit<Solicitud, "recorrido" | "festejado">): string {
+  const hoy = hoyLocal();
+  const id = nuevoId("s");
+  const total = cotizar(s.cotizacion).total;
+  const cliente: Cliente = {
+    id,
+    nombre: s.nombre,
+    telefono: s.telefono,
+    festejado: `${nombreTipo(s.cotizacion.tipo)} de ${s.nombre.split(" ")[0]}`,
+    origen: "sitio",
+    etapa: "cotizo",
+    creado: hoy,
+    cotizacion: s.cotizacion,
+    total,
+    pagos: [],
+    notas: [
+      nota(
+        `Quiere el ${fechaLarga(s.cotizacion.fecha)}, que ya estaba tomado. Pidió que le avisemos si se libera (${pesos(total)}).`,
+        true,
+      ),
+    ],
+    propio: true,
+    avisarSiSeLibera: true,
+  };
+  cambiar((d) => ({ ...d, clientes: [cliente, ...d.clientes] }));
+  return id;
+}
+
 export function moverEtapa(id: string, etapa: Etapa, motivo?: string) {
   cambiarCliente(id, (c) => {
     if (c.etapa === etapa) return c;
